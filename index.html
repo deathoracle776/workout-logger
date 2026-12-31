@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Workout Logger &amp; Muscle Map</title>
+  <meta name="description" content="Offline-first 3-day Push / Pull / Legs workout logger with interactive anatomical muscle diagrams.">
+  <meta name="theme-color" content="#0b1120">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sticky Header & Tabs -->
+    <header class="app-header">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6.5 6.5h2v11h-2zM15.5 6.5h2v11h-2zM3 9h3.5v6H3zM17.5 9H21v6h-3.5zM8.5 12h7"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="brand-title">Workout Logger</h1>
+            <div class="brand-sub">
+              <span id="statusDot" class="status-dot"></span>
+              <span id="statusText">Offline Storage Active</span>
+            </div>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button id="installBtn" class="btn-install" type="button" title="Install on your device">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            Install
+          </button>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="Workout split and history">
+        <button class="nav-tab active" data-tab="push" role="tab" aria-selected="true" type="button">Push</button>
+        <button class="nav-tab" data-tab="pull" role="tab" aria-selected="false" type="button">Pull</button>
+        <button class="nav-tab" data-tab="legs" role="tab" aria-selected="false" type="button">Legs</button>
+        <button class="nav-tab" data-tab="history" role="tab" aria-selected="false" type="button">History</button>
+      </nav>
+    </header>
+
+    <!-- Main Dynamic View -->
+    <main id="mainContent" class="main-content"></main>
+  </div>
+
+  <!-- Sticky Bottom Action Bar (shown on training days) -->
+  <div id="bottomBar" class="bottom-bar">
+    <div class="bottom-bar-inner">
+      <div class="session-live-stats">
+        <strong id="liveSetsSummary">0 / 0 sets completed</strong>
+        <span id="liveVolumeSummary">Session volume: 0 kg</span>
+      </div>
+      <button id="saveSessionBtn" class="btn btn-primary" type="button">
+        Save Workout
+      </button>
+    </div>
+  </div>
+
+  <!-- Closable Muscle Map Overlay Modal -->
+  <div id="muscleModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="muscleModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h3 id="muscleModalTitle">Muscle Map</h3>
+          <p id="muscleModalSub">Tap or hover any muscle region to inspect activation</p>
+        </div>
+        <button id="closeMuscleModal" class="btn-close-modal" type="button" aria-label="Close muscle map">&times;</button>
+      </div>
+      <div class="modal-content">
+        <div class="muscle-legend">
+          <div class="legend-items">
+            <span class="legend-item"><span class="legend-swatch" style="background:#ff5a5f"></span>Primary</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#f59e0b"></span>Secondary</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#2a3954"></span>Inactive</span>
+          </div>
+          <div id="muscleInspector" class="inspector-pill" data-role="none">Tap a muscle to inspect</div>
+        </div>
+
+        <div class="svg-stage">
+          <!-- FRONT ANATOMICAL VIEW -->
+          <div class="svg-panel">
+            <div class="svg-panel-label">Front View</div>
+            <svg id="svgFront" class="anatomy-svg" viewBox="0 0 200 380" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Front anatomical muscle diagram">
+              <!-- Head & Neck silhouette -->
+              <ellipse class="body-base" cx="100" cy="28" rx="16" ry="20"/>
+              <rect class="body-base" x="91" y="46" width="18" height="16" rx="4"/>
+              <!-- Base Torso & Limbs outline -->
+              <path class="body-base" d="M68,62 L132,62 L136,162 L64,162 Z"/>
+              <path class="body-base" d="M64,162 L136,162 L130,202 L70,202 Z"/>
+              <!-- Hands & Feet -->
+              <ellipse class="body-base" cx="30" cy="198" rx="7" ry="11"/>
+              <ellipse class="body-base" cx="170" cy="198" rx="7" ry="11"/>
+              <ellipse class="body-base" cx="76" cy="364" rx="10" ry="7"/>
+              <ellipse class="body-base" cx="124" cy="364" rx="10" ry="7"/>
+
+              <!-- Traps (front collar visible) -->
+              <path class="muscle-region" data-muscle="traps" d="M90,54 L70,63 L85,68 L94,61 Z"/>
+              <path class="muscle-region" data-muscle="traps" d="M110,54 L130,63 L115,68 L106,61 Z"/>
+
+              <!-- Side Delts (outer cap) -->
+              <path class="muscle-region" data-muscle="side_delts" d="M66,64 C54,67 48,79 50,94 L59,90 C60,79 64,71 70,67 Z"/>
+              <path class="muscle-region" data-muscle="side_delts" d="M134,64 C146,67 152,79 150,94 L141,90 C140,79 136,71 130,67 Z"/>
+
+              <!-- Front Delts -->
+              <path class="muscle-region" data-muscle="front_delts" d="M70,67 C63,72 59,82 59,92 L71,95 L75,74 Z"/>
+              <path class="muscle-region" data-muscle="front_delts" d="M130,67 C137,72 141,82 141,92 L129,95 L125,74 Z"/>
+
+              <!-- Chest (Pectorals) -->
+              <path class="muscle-region" data-muscle="chest" d="M75,70 L99,72 L99,106 C86,108 75,103 71,94 Z"/>
+              <path class="muscle-region" data-muscle="chest" d="M125,70 L101,72 L101,106 C114,108 125,103 129,94 Z"/>
+
+              <!-- Biceps -->
+              <path class="muscle-region" data-muscle="biceps" d="M51,95 L65,96 L60,136 L45,134 Z"/>
+              <path class="muscle-region" data-muscle="biceps" d="M149,95 L135,96 L140,136 L155,134 Z"/>
+
+              <!-- Forearms -->
+              <path class="muscle-region" data-muscle="forearms" d="M45,137 L59,139 L40,188 L28,185 Z"/>
+              <path class="muscle-region" data-muscle="forearms" d="M155,137 L141,139 L160,188 L172,185 Z"/>
+
+              <!-- Abs (Rectus Abdominis segments) -->
+              <rect class="muscle-region" data-muscle="abs" x="85" y="109" width="14" height="15" rx="3"/>
+              <rect class="muscle-region" data-muscle="abs" x="101" y="109" width="14" height="15" rx="3"/>
+              <rect class="muscle-region" data-muscle="abs" x="85" y="126" width="14" height="15" rx="3"/>
+              <rect class="muscle-region" data-muscle="abs" x="101" y="126" width="14" height="15" rx="3"/>
+              <rect class="muscle-region" data-muscle="abs" x="86" y="143" width="13" height="15" rx="3"/>
+              <rect class="muscle-region" data-muscle="abs" x="101" y="143" width="13" height="15" rx="3"/>
+              <path class="muscle-region" data-muscle="abs" d="M87,160 L113,160 L108,181 L92,181 Z"/>
+
+              <!-- Obliques -->
+              <path class="muscle-region" data-muscle="obliques" d="M71,105 L83,109 L84,166 L69,160 Z"/>
+              <path class="muscle-region" data-muscle="obliques" d="M129,105 L117,109 L116,166 L131,160 Z"/>
+
+              <!-- Quads -->
+              <path class="muscle-region" data-muscle="quads" d="M68,184 L97,192 L93,276 L70,276 C63,246 63,212 68,184 Z"/>
+              <path class="muscle-region" data-muscle="quads" d="M132,184 L103,192 L107,276 L130,276 C137,246 137,212 132,184 Z"/>
+
+              <!-- Knees -->
+              <ellipse class="body-base" cx="81" cy="283" rx="10" ry="7"/>
+              <ellipse class="body-base" cx="119" cy="283" rx="10" ry="7"/>
+
+              <!-- Calves (front/lower leg) -->
+              <path class="muscle-region" data-muscle="calves" d="M71,291 L91,291 L87,354 L73,354 C67,334 67,310 71,291 Z"/>
+              <path class="muscle-region" data-muscle="calves" d="M129,291 L109,291 L113,354 L127,354 C133,334 133,310 129,291 Z"/>
+            </svg>
+          </div>
+
+          <!-- BACK ANATOMICAL VIEW -->
+          <div class="svg-panel">
+            <div class="svg-panel-label">Back View</div>
+            <svg id="svgBack" class="anatomy-svg" viewBox="0 0 200 380" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Back anatomical muscle diagram">
+              <!-- Head & Neck silhouette -->
+              <ellipse class="body-base" cx="100" cy="28" rx="16" ry="20"/>
+              <rect class="body-base" x="91" y="46" width="18" height="14" rx="4"/>
+              <!-- Base Torso -->
+              <path class="body-base" d="M68,62 L132,62 L135,168 L65,168 Z"/>
+              <!-- Hands & Feet -->
+              <ellipse class="body-base" cx="30" cy="198" rx="7" ry="11"/>
+              <ellipse class="body-base" cx="170" cy="198" rx="7" ry="11"/>
+              <ellipse class="body-base" cx="76" cy="364" rx="10" ry="7"/>
+              <ellipse class="body-base" cx="124" cy="364" rx="10" ry="7"/>
+
+              <!-- Traps -->
+              <path class="muscle-region" data-muscle="traps" d="M90,52 L110,52 L130,66 L112,86 L100,98 L88,86 L70,66 Z"/>
+
+              <!-- Side Delts (outer cap) -->
+              <path class="muscle-region" data-muscle="side_delts" d="M66,64 C54,67 48,79 50,94 L59,90 C60,79 64,71 70,67 Z"/>
+              <path class="muscle-region" data-muscle="side_delts" d="M134,64 C146,67 152,79 150,94 L141,90 C140,79 136,71 130,67 Z"/>
+
+              <!-- Rear Delts -->
+              <path class="muscle-region" data-muscle="rear_delts" d="M70,67 C63,72 59,82 59,92 L72,95 L77,74 Z"/>
+              <path class="muscle-region" data-muscle="rear_delts" d="M130,67 C137,72 141,82 141,92 L128,95 L123,74 Z"/>
+
+              <!-- Upper Back (Rhomboids / Mid-Traps) -->
+              <path class="muscle-region" data-muscle="upper_back" d="M78,76 L99,98 L99,118 L76,112 Z"/>
+              <path class="muscle-region" data-muscle="upper_back" d="M122,76 L101,98 L101,118 L124,112 Z"/>
+
+              <!-- Lats -->
+              <path class="muscle-region" data-muscle="lats" d="M72,96 L97,118 L92,150 L72,146 C66,130 67,110 72,96 Z"/>
+              <path class="muscle-region" data-muscle="lats" d="M128,96 L103,118 L108,150 L128,146 C134,130 133,110 128,96 Z"/>
+
+              <!-- Lower Back -->
+              <path class="muscle-region" data-muscle="lower_back" d="M84,148 L116,148 L119,172 L81,172 Z"/>
+
+              <!-- Triceps -->
+              <path class="muscle-region" data-muscle="triceps" d="M51,95 L65,96 L60,136 L45,134 Z"/>
+              <path class="muscle-region" data-muscle="triceps" d="M149,95 L135,96 L140,136 L155,134 Z"/>
+
+              <!-- Forearms -->
+              <path class="muscle-region" data-muscle="forearms" d="M45,137 L59,139 L40,188 L28,185 Z"/>
+              <path class="muscle-region" data-muscle="forearms" d="M155,137 L141,139 L160,188 L172,185 Z"/>
+
+              <!-- Glutes -->
+              <path class="muscle-region" data-muscle="glutes" d="M68,172 L99,172 L99,212 C82,216 68,208 66,192 Z"/>
+              <path class="muscle-region" data-muscle="glutes" d="M132,172 L101,172 L101,212 C118,216 132,208 134,192 Z"/>
+
+              <!-- Hamstrings -->
+              <path class="muscle-region" data-muscle="hamstrings" d="M68,212 L97,214 L93,280 L70,280 C65,258 64,234 68,212 Z"/>
+              <path class="muscle-region" data-muscle="hamstrings" d="M132,212 L103,214 L107,280 L130,280 C135,258 136,234 132,212 Z"/>
+
+              <!-- Calves (Gastrocnemius & Soleus) -->
+              <path class="muscle-region" data-muscle="calves" d="M70,286 L92,286 C94,308 92,332 86,354 L74,354 C67,332 66,308 70,286 Z"/>
+              <path class="muscle-region" data-muscle="calves" d="M130,286 L108,286 C106,308 108,332 114,354 L126,354 C133,332 134,308 130,286 Z"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="muscle-tags-section">
+          <div class="muscle-tag-box">
+            <h4>Primary Muscles</h4>
+            <div id="primaryMuscleTags" class="tag-list"></div>
+          </div>
+          <div class="muscle-tag-box">
+            <h4>Secondary Muscles</h4>
+            <div id="secondaryMuscleTags" class="tag-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Exercise Modal -->
+  <div id="editorModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editorModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h3 id="editorModalTitle">Add Exercise</h3>
+          <p id="editorModalSub">Configure sets, target reps, load (kg), and muscle targets</p>
+        </div>
+        <button id="closeEditorModal" class="btn-close-modal" type="button" aria-label="Close editor">&times;</button>
+      </div>
+      <form id="exerciseForm" class="modal-content">
+        <div class="form-grid">
+          <div class="form-field full">
+            <label for="exName">Exercise Name</label>
+            <input id="exName" class="form-control" type="text" required placeholder="e.g., Flat Bench Press">
+          </div>
+          <div class="form-field">
+            <label for="exCategory">Category</label>
+            <select id="exCategory" class="form-control" required>
+              <option value="Chest">Chest</option>
+              <option value="Back">Back</option>
+              <option value="Shoulders">Shoulders</option>
+              <option value="Biceps">Biceps</option>
+              <option value="Triceps">Triceps</option>
+              <option value="Legs">Legs</option>
+              <option value="Core">Core</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="exSets">Default Sets</label>
+            <input id="exSets" class="form-control" type="number" min="1" max="12" value="3" required>
+          </div>
+          <div class="form-field">
+            <label for="exTargetReps">Target Reps / Duration</label>
+            <input id="exTargetReps" class="form-control" type="text" required placeholder="e.g., 8-10 or 30 sec">
+          </div>
+          <div class="form-field">
+            <label for="exDefaultWeight">Default Load (kg)</label>
+            <input id="exDefaultWeight" class="form-control" type="number" step="0.25" min="0" value="0">
+          </div>
+          <div class="form-field">
+            <label for="exLoadNote">Load Note (optional)</label>
+            <input id="exLoadNote" class="form-control" type="text" placeholder="e.g., 10-10 kg per side">
+          </div>
+          <div class="form-field">
+            <label for="exMaxRef">Max / 1RM Ref (optional)</label>
+            <input id="exMaxRef" class="form-control" type="text" placeholder="e.g., 45 kg">
+          </div>
+          <div class="form-field full">
+            <label for="exNotes">Machine / Setup Notes (optional)</label>
+            <input id="exNotes" class="form-control" type="text" placeholder="e.g., Seat 5, Straight bar">
+          </div>
+          <div class="form-field full">
+            <label class="checkbox-inline">
+              <input id="exIsTimed" type="checkbox">
+              <span>Timed hold exercise (tracks seconds instead of reps)</span>
+            </label>
+          </div>
+          <div class="form-field full">
+            <label>Primary Muscles (tap to toggle)</label>
+            <div id="primaryPicker" class="muscle-picker"></div>
+          </div>
+          <div class="form-field full">
+            <label>Secondary Muscles (tap to toggle)</label>
+            <div id="secondaryPicker" class="muscle-picker"></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button id="cancelEditorBtn" class="btn btn-secondary" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Save Exercise</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Hidden file input for JSON import -->
+  <input id="importFileInput" type="file" accept="application/json,.json" style="display:none">
+
+  <!-- Toast feedback -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
